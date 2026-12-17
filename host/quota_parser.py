@@ -43,15 +43,29 @@ class QuotaSnapshot:
     remaining_wk: float | None = None
 
 
+def hidden_subprocess_kwargs() -> dict[str, Any]:
+    """Return subprocess.run kwargs that prevent console window flashes on Windows."""
+    if sys.platform != "win32":
+        return {}
+    startupinfo = subprocess.STARTUPINFO()
+    startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    startupinfo.wShowWindow = subprocess.SW_HIDE
+    return {
+        "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        "startupinfo": startupinfo,
+    }
+
+
 def resolve_agy_command(agy_cmd: str = "agy") -> str:
     """Resolve the Antigravity CLI executable path on Windows/PATH."""
     explicit = Path(agy_cmd)
     if explicit.is_file():
         return str(explicit)
 
-    candidates = [agy_cmd]
     if agy_cmd.lower() == "agy":
-        candidates.extend(["agy.exe", "agy.cmd"])
+        candidates = ["agy.exe", agy_cmd, "agy.cmd"]
+    else:
+        candidates = [agy_cmd]
 
     for candidate in candidates:
         found = shutil.which(candidate)
@@ -81,13 +95,12 @@ def resolve_agy_command(agy_cmd: str = "agy") -> str:
 def fetch_agy_usage_json(agy_cmd: str = "agy", timeout: float = 15.0) -> dict[str, Any]:
     """Invoke `agy usage --json` and return the parsed JSON dictionary."""
     resolved = resolve_agy_command(agy_cmd)
-    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
     proc = subprocess.run(
         [resolved, "usage", "--json"],
         capture_output=True,
         text=True,
         timeout=timeout,
-        creationflags=creationflags,
+        **hidden_subprocess_kwargs(),
         check=False,
     )
     if proc.returncode != 0:

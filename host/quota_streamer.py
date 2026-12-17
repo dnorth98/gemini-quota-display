@@ -18,6 +18,7 @@ from quota_parser import (
     fetch_agy_usage_json,
     format_countdown,
     format_serial_line,
+    hidden_subprocess_kwargs,
     inspect_local_conversations,
     load_usage_json_file,
     parse_quota_snapshot,
@@ -63,12 +64,11 @@ def is_any_process_running(process_names: list[str]) -> bool:
     targets = {name.strip().lower() for name in process_names if name.strip()}
     if not targets:
         return True
-    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     proc = subprocess.run(
         ["tasklist", "/FO", "CSV", "/NH"],
         capture_output=True,
         text=True,
-        creationflags=creationflags,
+        **hidden_subprocess_kwargs(),
         check=False,
     )
     if proc.returncode != 0:
