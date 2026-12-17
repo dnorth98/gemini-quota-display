@@ -95,11 +95,14 @@ def resolve_agy_command(agy_cmd: str = "agy") -> str:
 def fetch_agy_usage_json(agy_cmd: str = "agy", timeout: float = 15.0) -> dict[str, Any]:
     """Invoke `agy usage --json` and return the parsed JSON dictionary."""
     resolved = resolve_agy_command(agy_cmd)
+    env = os.environ.copy()
+    env["AGY_CLI_DISABLE_AUTO_UPDATE"] = "true"
     proc = subprocess.run(
         [resolved, "usage", "--json"],
         capture_output=True,
         text=True,
         timeout=timeout,
+        env=env,
         **hidden_subprocess_kwargs(),
         check=False,
     )

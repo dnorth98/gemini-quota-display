@@ -9,10 +9,17 @@ param(
 $ErrorActionPreference = "Stop"
 $TaskName = "AntigravityQuotaDisplay"
 
+function Stop-StreamerProcesses {
+    Get-CimInstance Win32_Process -Filter "Name = 'pythonw.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -like "*quota_streamer.py*" } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+}
+
 if ($Uninstall) {
     $existing = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
     if ($existing) {
         Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+        Stop-StreamerProcesses
         Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
         Write-Host "Removed scheduled task '$TaskName'."
     } else {
@@ -69,6 +76,7 @@ $settings = New-ScheduledTaskSettingsSet `
     -MultipleInstances IgnoreNew
 
 Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+Stop-StreamerProcesses
 Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null
 Start-ScheduledTask -TaskName $TaskName
 
