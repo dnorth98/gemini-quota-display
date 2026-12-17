@@ -19,8 +19,7 @@ Open `quota_display_v1.scad`, set `part` in the Customizer (or at the top of the
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | `"front_bezel"` | `front_bezel.stl` | **A1:** Matte Black PLA | Face-down (`Z = 0`) | **OFF** |
 | 2 | `"main_body"` | `main_body.stl` | **A1:** Matte Black PLA | Back-down (`Z = 0`) | **OFF** |
-| 2b | `"nano_tray"` | `nano_tray.stl` | **A1:** Matte Black PLA | Flat (`Z = 0`) | **OFF** |
-| 2c | `"nano_spine"` | `nano_spine.stl` | **A1:** Matte Black PLA | Flat (`Z = 0`) | **OFF** |
+| 2b | `"nano_spine"` | `nano_spine.stl` | **A1:** Matte Black PLA | Flat (`Z = 0`) | **OFF** |
 | 3 | `"red_trim"` | `red_trim.stl` | **A2:** Red PLA | Flat (`Z = 0`) | **OFF** |
 | 4 | `"robot_inset"` | `robot_inset.stl` | **A3:** Baby Blue PLA | Pre-aligned `0.60 mm` AMS inlay (load with `front_bezel.stl`) | **OFF** |
 | 5 | `"mount_desk"` *(opt)* | `mount_desk.stl` | **A1:** Matte Black PLA | Flat bottom (`Z = 0`) | **OFF** |
@@ -66,7 +65,7 @@ Open `quota_display_v1.scad`, set `part` in the Customizer (or at the top of the
   1. Drag `front_bezel.stl` and `robot_inset.stl` in together and click **Yes** to load them as one multi-part object.
   2. In the **Objects** tab, place `robot_inset.stl` **below** `front_bezel.stl`.
   3. Assign filaments: `front_bezel` → **A1 (Matte Black)**, `robot_inset` → **A3 (Baby Blue)**. Smooth PEI plate recommended.
-* **Plate B (Single-Color Matte Black, 0 swaps):** `main_body.stl`, `nano_tray.stl`, `nano_spine.stl`, plus your chosen mount (`mount_desk.stl` + `desk_base_lid.stl`, `mount_monitor_saddle.stl`, or `mount_tripod_tab.stl`).
+* **Plate B (Single-Color Matte Black, 0 swaps):** `main_body.stl`, `nano_spine.stl`, plus your chosen mount (`mount_desk.stl` + `desk_base_lid.stl`, `mount_monitor_saddle.stl`, or `mount_tripod_tab.stl`).
 * **Plate C (Single-Color Red, 0 swaps):** `red_trim.stl`.
 
 ---
@@ -76,9 +75,8 @@ Open `quota_display_v1.scad`, set `part` in the Customizer (or at the top of the
 2. **Prep the Waveshare 2" LCD:** Unscrew and remove the tiny factory brass standoffs from the 4 corners of the LCD PCB.
 3. **Mount the LCD:** Seat the LCD face-down into `front_bezel` with the **8-pin PH2.0 connector on the RIGHT (`+X`)** when viewed from the front. Secure with **4 × M2 × 5/6 mm** screws into the 4 plastic standoffs (snug, do not overtighten).
 4. **Wire & seat the Arduino Nano:**
-   * Glue `nano_tray` inside `main_body` with CA gel, pressed flush against the top ceiling and rear wall (its corner crescent auto-indexes around the top-left M3 boss).
    * Plug the 8-pin PH2.0-to-Dupont cable into the LCD and attach the Dupont jumpers to the downward headers on the Arduino Nano.
-   * Slide the Nano into `nano_tray` until the USB-C port aligns with the rear cutout, slide `nano_spine` into the closed rear bridge pocket, and lock the front with **2 × M2 × 5/6 mm** screws.
+   * Slide the Nano into `main_body`'s integrated top-wall cradle until the USB-C port aligns with the rear cutout, slide `nano_spine` into the rear U-pocket, and lock the front with **2 × M2 × 6 mm** screws (zero glue needed).
 5. **Close the pod:**
    * Place `red_trim` onto the `main_body` alignment lip (notch gaps align with the top/bottom black ROG bridges).
    * Seat `front_bezel` over `red_trim` and tighten **4 × M3 × 12 mm** socket-head screws from the front corners.

@@ -281,7 +281,7 @@ def compute_pace(
     show_used: bool = False,
     now: datetime | None = None,
 ) -> PaceInfo:
-    """Compute TaskbarQuota-style pace marker, ETA label, and status."""
+    """Compute pace marker, ETA label, and status."""
     target = _parse_reset_utc(reset_iso)
     if remaining_fraction is None or target is None:
         return PaceInfo(-1, "--", -1)

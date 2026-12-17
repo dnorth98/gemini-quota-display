@@ -2,17 +2,18 @@
 
 Live desktop hardware monitor for **Google Antigravity** 5-hour and weekly quota windows, streaming over USB serial from Windows to an **Arduino Nano** and a **2-inch Waveshare IPS LCD (240×320, ST7789V, 8-pin SPI, non-touch)**.
 
-> **Note:** This is an unofficial community project and is not affiliated with, endorsed by, or sponsored by Google or ASUS.
+> **Note:** This is an unofficial community project and is not affiliated with, endorsed by, or sponsored by Google.
 
 ---
 
-## How `zioder/TaskbarQuota` Reads Antigravity Quotas & Usage
+## How It Works
 
-1. **Quota Windows (`5-hour` & `weekly`):** `TaskbarQuota` invokes the official Antigravity CLI command `agy usage --json` (requires Antigravity CLI v1.5.22+ authenticated with the same Google account). The JSON payload exposes `command.data.groups[]` (e.g., `gemini-models`, `claude-and-gpt-models`), where each group contains `buckets[]` with:
+1. **Quota Windows (`5-hour` & `weekly`):** `host/quota_streamer.py` invokes the official Antigravity CLI command `agy usage --json` (requires Antigravity CLI v1.5.22+ authenticated with your Google account). The JSON payload exposes `command.data.groups[]` (e.g., `gemini-models`, `claude-and-gpt-models`), where each group contains `buckets[]` with:
    - `id`: window identifier (`five-hour-limit` / `5h`, `weekly-limit` / `weekly`)
    - `remaining_fraction`: float `0.0`–`1.0`
    - `reset_time`: ISO-8601 UTC timestamp (or `1970-01-01T00:00:00Z` when an unused 100% bucket has not started its rolling window)
-2. **Local Conversation Usage:** `TaskbarQuota` reads local conversation databases/counters under `%USERPROFILE%\.gemini\antigravity\conversations\` (and local Antigravity app data) for token history and API-rate cost estimates, and stores cross-session replenishment metadata in `quota-replenishment-state.json`.
+2. **Pace & Serial Streaming:** `host/quota_parser.py` computes reset countdowns and burn-rate pace indicators for each window, then streams compact frames over USB serial to the Arduino Nano.
+3. **3D-Printed Enclosure:** See [enclosure/README.md](enclosure/README.md) for the parametric OpenSCAD model, STLs, and assembly instructions.
 
 ---
 
@@ -82,7 +83,7 @@ All pin assignments, colors, rotation (`TFT_ROTATION`), and remaining-vs-used th
    Useful flags:
    - `--group lowest` (track the tightest remaining % across all model groups)
    - `--list-groups` (print available group IDs)
-   - `--used` (display used % instead of remaining %, mirroring TaskbarQuota's Used % & pace view 1:1; also set `QUOTA_SHOW_USED 1` in `pins_config.h`)
+   - `--used` (display used % instead of remaining %; also set `QUOTA_SHOW_USED 1` in `pins_config.h`)
    - `--show-local-stats` (print `%USERPROFILE%\.gemini\antigravity\conversations\` summary)
    - `--dry-run --once` (print a single frame to stdout without opening COM)
 
@@ -109,7 +110,6 @@ Use [host/setup_autostart.ps1](host/setup_autostart.ps1) to register a silent Wi
 
 ---
 
-## Credits & License
+## License
 
-- Inspired by [`zioder/TaskbarQuota`](https://github.com/zioder/TaskbarQuota) for the Antigravity quota and pace display concepts.
-- Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE).

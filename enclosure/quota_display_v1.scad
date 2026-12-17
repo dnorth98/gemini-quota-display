@@ -17,7 +17,7 @@
 // ============================================================================
 
 /* [Render Part Selection] */
-part = "assembly"; // ["assembly", "assembly_exploded", "front_bezel", "main_body", "nano_tray", "nano_spine", "red_trim", "robot_inset", "mount_desk", "desk_base_lid", "mount_monitor_saddle", "mount_tripod_tab", "fit_jig", "nano_jig"]
+part = "assembly"; // ["assembly", "assembly_exploded", "front_bezel", "main_body", "nano_spine", "red_trim", "robot_inset", "mount_desk", "desk_base_lid", "mount_monitor_saddle", "mount_tripod_tab", "fit_jig", "nano_jig"]
 preview_mount = "desk"; // ["desk", "monitor_saddle", "tripod", "none"]
 show_electronics = true; // Ghosted LCD + Nano + Dupont envelope in assembly views
 
@@ -412,8 +412,58 @@ module part_main_body_raw() {
                     cylinder(d = m3_insert_hole_d, h = m3_insert_depth + eps);
     }
 
-    // Note: Arduino Nano mounts via the flat-printed drop-in nano_tray + nano_spine
-    // (100% compatible with already-printed main_body shells after flush-cutting old rails).
+    // 3. Integrated top-wall-fused Arduino Nano cradle + rear retainer U-pocket (100% support-free)
+    tray_top_y    = pod_h/2 - wall;          // +26.8mm (fused into top inner wall)
+    tray_z0       = body_start_z + 5.0;      // 16.0mm (leaves Z=9..16 for beefy 3.6mm ears)
+    tray_z1       = pod_d - rear_wall;       // 55.0mm
+    tray_len      = tray_z1 - tray_z0;       // 39.0mm
+    rail_x_in     = nano_pcb_w/2 + nano_clear; // 9.5mm (19.0mm channel)
+    cradle_wall_t = 3.0;
+    ear_x         = rail_x_in + 1.8;         // 11.3mm
+
+    difference() {
+        union() {
+            for (sx = [-1, 1]) {
+                // Beefy 3.0mm side guide wall fused straight to top shell wall
+                translate([nano_cx + sx * (rail_x_in + cradle_wall_t/2) - cradle_wall_t/2, nano_pcb_y, tray_z0])
+                    cube([cradle_wall_t, (tray_top_y + 0.5) - nano_pcb_y, tray_len + 0.5]);
+
+                // Front M2 boss thickening (fused to top wall, zero overhangs)
+                translate([nano_cx + sx * ear_x - 2.4, nano_pcb_y, tray_z0])
+                    cube([4.8, (tray_top_y + 0.5) - nano_pcb_y, 9.0]);
+
+                // Upper PCB stop ledge (vertical along Z when printing back-down)
+                translate([nano_cx + sx * (rail_x_in - 0.6) - 0.6, nano_pcb_y + nano_pcb_t + 0.35, tray_z0])
+                    cube([1.2, 1.8, tray_len + 0.5]);
+
+                // Full-height rear PCB stop pad
+                translate([nano_cx + sx * 8.0 - 1.0, nano_pcb_y, nano_rear_z])
+                    cube([2.0, (tray_top_y + 0.5) - nano_pcb_y, tray_z1 - nano_rear_z + 0.5]);
+            }
+
+            // Integrated rear retainer U-pocket buttress (below USB-C cutout, 2.7mm SMD clearance)
+            translate([nano_cx - 8.0, 3.4, 50.5])
+                cube([16.0, 5.4, tray_z1 - 50.5 + 0.5]);
+        }
+
+        // Open-top rear U-pocket for nano_spine
+        translate([nano_cx - 4.6, 5.6, 50.5 - eps])
+            cube([9.2, 3.6, 3.5 + eps]);
+
+        // 2x Front-access M2 self-tapping pilot holes (+Z into Z=tray_z0)
+        for (sx = [-1, 1])
+            translate([nano_cx + sx * ear_x, nano_pcb_y + 3.0, tray_z0 - eps])
+                cylinder(d = m2_pilot_d, h = 7.0 + eps);
+
+        // Re-cut top-left M3 corner insert bore cleanly
+        translate([bezel_screw_x, bezel_screw_y, body_start_z - eps])
+            cylinder(d = m3_insert_hole_d, h = m3_insert_depth + eps);
+
+        // Re-cut rear USB-C cutout cleanly
+        translate([nano_cx, nano_pcb_y + nano_pcb_t + 1.6, nano_rear_z - eps])
+            linear_extrude(rear_wall + 1.0)
+                rounded_rect_2d(usbc_cut_w, usbc_cut_h, usbc_cut_r);
+    }
 }
 
 module part_main_body_print() {
@@ -424,117 +474,51 @@ module part_main_body_print() {
 }
 
 // ============================================================================
-// PART 4B: DROP-IN NANO TRAY & SPINE (Matte Black PLA, ~12 min flat rescue print)
-// Zero fragile legs, 19.0mm open channel, closed rear bridge + 2x front M2 screws
+// PART 4B: BEEFY GUSSETED NANO RETAINER SPINE (Matte Black PLA, ~3 min flat)
 // ============================================================================
-module part_nano_tray_raw() {
-    tray_top_y  = pod_h/2 - wall;          // +26.8mm (interior top ceiling)
-    tray_z0     = body_start_z + 3.0;      // 14.0mm (leaves Z=9..14 for front M2 ears)
-    tray_z1     = pod_d - rear_wall;       // 55.0mm (interior rear wall)
-    tray_len    = tray_z1 - tray_z0;       // 41.0mm
-    rail_x_in   = nano_pcb_w/2 + nano_clear; // 9.5mm (19.0mm channel)
-    tray_wall_t = 2.6;                     // Sturdy side walls
-    ear_x       = rail_x_in + 1.8;         // 11.3mm from nano_cx
-
-    difference() {
-        union() {
-            // Top ceiling glue plate
-            translate([nano_cx - (rail_x_in + tray_wall_t), tray_top_y - 2.4, tray_z0])
-                cube([2 * (rail_x_in + tray_wall_t), 2.4, tray_len]);
-
-            for (sx = [-1, 1]) {
-                // Sturdy 2.6mm side guide wall (stops at Y=nano_pcb_y so Duponts hang in open air)
-                translate([nano_cx + sx * (rail_x_in + tray_wall_t/2) - tray_wall_t/2, nano_pcb_y, tray_z0])
-                    cube([tray_wall_t, tray_top_y - nano_pcb_y, tray_len]);
-
-                // Front M2 boss thickening
-                translate([nano_cx + sx * ear_x - 2.1, nano_pcb_y, tray_z0])
-                    cube([4.2, 6.5, 8.0]);
-
-                // Support-free 45-deg chamfered upper PCB stop ledge
-                hull() {
-                    translate([nano_cx + sx * (rail_x_in - 0.6) - 0.6, nano_pcb_y + nano_pcb_t + 0.35, tray_z0])
-                        cube([1.2, 0.5, tray_len]);
-                    translate([nano_cx + sx * rail_x_in - 0.1, nano_pcb_y + nano_pcb_t + 1.55, tray_z0])
-                        cube([0.2, 0.5, tray_len]);
-                }
-
-                // Full-height rear PCB stop cheek (anchored to top ceiling, clear of USB-C)
-                translate([nano_cx + sx * 8.0 - 1.0, nano_pcb_y, nano_rear_z])
-                    cube([2.0, tray_top_y - nano_pcb_y, tray_z1 - nano_rear_z]);
-
-                // Rear drop leg for closed slide-in bridge pocket (behind header pins)
-                translate([nano_cx + sx * (rail_x_in + tray_wall_t/2) - tray_wall_t/2, nano_pcb_y - 5.2, 51.8])
-                    cube([tray_wall_t, 5.2 + eps, 3.2]);
-            }
-
-            // Closed rear bottom bridge bar (traps nano_spine positively at the back)
-            translate([nano_cx - (rail_x_in + tray_wall_t), nano_pcb_y - 5.2, 51.8])
-                cube([2 * (rail_x_in + tray_wall_t), 2.0, 3.2]);
-        }
-
-        // Auto-indexing crescent around top-left M3 corner boss
-        translate([bezel_screw_x, bezel_screw_y, tray_z0 - eps])
-            cylinder(d = m3_boss_od + 0.6, h = tray_len + 2*eps);
-
-        // Rear USB-C pass-through relief
-        translate([nano_cx, nano_pcb_y + nano_pcb_t + 1.6, nano_rear_z - eps])
-            linear_extrude(tray_z1 - nano_rear_z + 2*eps)
-                rounded_rect_2d(usbc_cut_w, usbc_cut_h, usbc_cut_r);
-
-        // 2x Front-access M2 self-tapping pilot holes (+Z into front face Z=tray_z0)
-        for (sx = [-1, 1])
-            translate([nano_cx + sx * ear_x, nano_pcb_y + 3.0, tray_z0 - eps])
-                cylinder(d = m2_pilot_d, h = 6.5 + eps);
-    }
-}
-
-module part_nano_tray() {
-    tray_top_y = pod_h/2 - wall;
-    tray_z0    = body_start_z + 3.0;
-    translate([-nano_cx, -tray_z0, tray_top_y])
-        rotate([-90, 0, 0])
-            part_nano_tray_raw();
-}
-
 module part_nano_spine_raw() {
-    tray_z0   = body_start_z + 3.0; // 14.0mm
-    tray_z1   = pod_d - rear_wall;  // 55.0mm
+    tray_z0   = body_start_z + 5.0; // 16.0mm
     rail_x_in = nano_pcb_w/2 + nano_clear;
     ear_x     = rail_x_in + 1.8;    // 11.3mm
-    base_y    = nano_pcb_y - 3.1;   // 8.4mm (0.1mm above nano_tray rear bridge Y=8.3)
+    base_y    = 5.8;                // 0.2mm above pocket shelf (2.7mm SMD clearance)
 
     difference() {
         union() {
-            // Low-profile 1.0mm thick center tongue (Y=8.4..9.4 -> 2.1mm SMD clearance for cap/S4/CH340)
-            translate([nano_cx - 4.2, base_y, tray_z0 - 2.2])
-                cube([8.4, 1.0, (tray_z1 - 0.6) - (tray_z0 - 2.2)]);
+            // Beefy 3.0mm thick center beam (slides into integrated rear U-pocket)
+            translate([nano_cx - 4.3, base_y, 12.2])
+                cube([8.6, 3.0, 53.8 - 12.2]);
 
-            // Subtle mid-zone outer cradle ribs (stop well before rear USB-C SMD cap/diode)
+            // Mid-zone outer cradle ribs (stop well before rear SMD cap/diode)
             for (sx = [-1, 1])
-                translate([nano_cx + sx * 3.7 - 0.5, base_y + 1.0 - eps, 16.0])
-                    cube([1.0, 1.1 + eps, 27.0]);
+                translate([nano_cx + sx * 3.6 - 0.7, base_y + 3.0 - eps, 17.0])
+                    cube([1.4, 1.8 + eps, 26.0]);
 
-            // Low-profile front cross-bar strictly below PCB & front solder pads
-            translate([nano_cx - (ear_x + 2.3), base_y, tray_z0 - 2.2])
-                cube([2 * (ear_x + 2.3), 1.4, 2.1]);
+            // Beefy 3.6mm thick front cross-bar
+            translate([nano_cx - (ear_x + 2.7), base_y, 12.2])
+                cube([2 * (ear_x + 2.7), 3.0, 3.6]);
 
-            // 2x Upturned front M2 screw ears (outside +-9.5mm PCB)
-            for (sx = [-1, 1])
-                translate([nano_cx + sx * ear_x - 2.3, base_y, tray_z0 - 2.2])
-                    cube([4.6, 8.7, 2.1]);
+            // 2x Gusseted 5.4mm wide x 3.6mm thick upturned front M2 ears
+            for (sx = [-1, 1]) {
+                translate([nano_cx + sx * ear_x - 2.7, base_y, 12.2])
+                    cube([5.4, 11.8, 3.6]);
+                hull() {
+                    translate([nano_cx + sx * 6.5 - 0.5, base_y, 12.2])
+                        cube([1.0, 3.0, 3.6]);
+                    translate([nano_cx + sx * (ear_x - 2.7) - 0.5, 11.2, 12.2])
+                        cube([1.0, 0.5, 3.6]);
+                }
+            }
         }
 
-        // 2x M2 clearance holes through front ears (exact match to printed nano_tray)
+        // 2x Generous 2.6mm M2 clearance holes through front ears
         for (sx = [-1, 1])
-            translate([nano_cx + sx * ear_x, nano_pcb_y + 3.0, tray_z0 - 2.2 - eps])
-                cylinder(d = 2.4, h = 2.1 + 2*eps);
+            translate([nano_cx + sx * ear_x, nano_pcb_y + 3.0, 12.2 - eps])
+                cylinder(d = 2.6, h = 3.6 + 2*eps);
     }
 }
 
 module part_nano_spine() {
-    base_y = nano_pcb_y - 3.1;
-    translate([-nano_cx, 55.0, -base_y])
+    translate([-nano_cx, 54.0, -5.8])
         rotate([90, 0, 0])
             part_nano_spine_raw();
 }
@@ -732,9 +716,8 @@ module part_fit_jig() {
 }
 
 module part_nano_jig() {
-    // Print the real flat nano_tray + nano_spine side by side (~12 min total, zero fragile legs)
-    translate([-18.0, 0, 0]) part_nano_tray();
-    translate([ 18.0, 0, 0]) part_nano_spine();
+    // Print the beefy gusseted nano_spine retainer on Z=0 (~3 min, Supports OFF)
+    part_nano_spine();
 }
 
 // ============================================================================
@@ -780,7 +763,6 @@ module pod_in_mount_frame(exp = 0) {
                 color([0.85, 0.12, 0.12]) translate([0, 0, front_d]) part_red_trim();
                 color([0.55, 0.80, 0.95]) translate([0, 0, -exp * 1.5]) part_robot_inset();
                 color([0.15, 0.15, 0.17]) translate([0, 0, exp]) part_main_body_raw();
-                color([0.25, 0.25, 0.28]) translate([0, 0, exp]) part_nano_tray_raw();
                 color([0.25, 0.25, 0.28]) translate([0, -exp*0.5, exp]) part_nano_spine_raw();
                 if (show_electronics) ghost_electronics();
             }
@@ -813,7 +795,6 @@ if (part == "assembly")                 show_assembly(false);
 else if (part == "assembly_exploded")   show_assembly(true);
 else if (part == "front_bezel")         part_front_bezel();
 else if (part == "main_body")           part_main_body_print();
-else if (part == "nano_tray")           part_nano_tray();
 else if (part == "nano_spine")          part_nano_spine();
 else if (part == "red_trim")            part_red_trim();
 else if (part == "robot_inset")         part_robot_inset();
